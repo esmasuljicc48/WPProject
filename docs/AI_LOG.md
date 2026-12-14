@@ -212,3 +212,72 @@
   Open-Meteo service follows the course external-service structure, and
   OpenAPI path methods, headers, multiline attributes, examples, and response
   schemas follow the course documentation style.
+## Milestone 4
+
+### Tools and tasks
+- **Tool/model:** GitHub Copilot
+- **Task:** Implement Milestone 4 step by step, each step following the course
+  repository (`ibu-web-programming2001/web-programming-2026`, weeks 07, 08
+  and 10) and the lab/reading PDFs for that week:
+  1. authentication;
+  2. additional middleware;
+  3. logging;
+  4. authorization;
+  5. `PUT /auth/me`;
+  6. connecting the frontend with AJAX;
+  7. testing and documentation.
+- **Main prompts:**
+  - “Implement authentication then we will move on.”
+  - “Now do the additional middleware part” / “Now do the logging part of the
+    requirements”
+  - “In downloads you can find 2 new docs for authorization. Implement that
+    part of the requirements now.”
+  - “Can you only implement the put for auth me so users can edit their
+    profiles?”
+  - “Again 2 new files in downloads. Read them and wire the frontend”
+  - “Okay now handle the docs”
+- **What was generated:**
+  - Backend:
+    - `firebase/php-jwt`, `AuthService` and `AuthRoutes` (register, login,
+      `PUT /auth/me`), and the JWT settings in `config.example.php`;
+    - `AuthMiddleware`, `RoleMiddleware`, `RequestLogMiddleware`,
+      `ErrorMiddleware` and the `Logger` utility;
+    - ownership checks in the services (`check_owner`, owner taken from the
+      token);
+    - `401`/`403` responses and `bearerAuth` in the OpenAPI documentation.
+  - Frontend:
+    - `config.js`, `auth.js`, `rest-client.js`, `utils.js` and `app.js`;
+    - one page script per view in `frontend/js/pages/`;
+    - a new admin view;
+    - rewritten profile, favorites and new-project views;
+    - the static `main.js` was removed.
+  - Docs and tests:
+    - comments in `server.php`;
+    - `docs/M4_TESTING.md`;
+    - an updated `docs/api.http`, README and this log.
+- **What was kept, changed, or rejected:**
+  - Kept the course structure: middleware registered once in FlightPHP; on
+    the frontend, `RestClient` as the only place that calls `$.ajax`, and
+    page objects with `init`/`load`/`render`.
+  - No new libraries were added to the frontend, because AGENTS.md says to
+    ask first. Bootstrap toasts and tables are used instead of toastr,
+    BlockUI and DataTables.
+  - The photo file upload was replaced by an image link field, because the
+    API stores `image_url` and has no upload endpoint.
+  - The “Browse as a guest” links were removed, because every API route now
+    needs a token.
+  - At my request, reviews and favorites of private projects are not filtered
+    yet. This is left for later.
+
+### Where the AI was wrong
+- **Test lines written into the real log files:** While checking the logging
+  step, the AI wrote fake test entries (users 1, 5, 7) into
+  `backend/logs/info.log` and `error.log`. It reported this afterwards. Since
+  AGENTS.md forbids editing files in `backend/logs/`, they were not removed
+  by the AI. Later tests only sent real HTTP requests, and the `docs/api.http`
+  check ran against a temporary copy of the database (`looply_apicheck`) that
+  was dropped afterwards.
+- **Broken test command:** A `git reset` without the `--` separator failed,
+  so the test server never started and every file check returned status
+  `000`. This was noticed in the output and the command was rerun correctly
+  (all files returned `200`).
