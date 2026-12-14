@@ -18,6 +18,8 @@ require_once __DIR__ . '/services/OpenMeteoService.php';
 require_once __DIR__ . '/services/AuthService.php';
 
 require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/middleware/RoleMiddleware.php';
+require_once __DIR__ . '/utils/Roles.php';
 require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
 require_once __DIR__ . '/middleware/ErrorMiddleware.php';
 
@@ -76,6 +78,7 @@ require_once __DIR__ . '/routes/AuthRoutes.php';
 
 /* ---------- Protected routes ----------
  * AuthMiddleware runs before EVERY route in this group: written once, impossible to forget.
+ * Admin-only routes additionally have  ->addMiddleware(new RoleMiddleware([Roles::ADMIN]))
  */
 Flight::group('', function () {
     require_once __DIR__ . '/routes/CategoryRoutes.php';

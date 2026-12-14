@@ -70,6 +70,13 @@ class ProjectPaths
                 )
             ),
             new OA\Response(
+                response: 403,
+                description: 'Private project of another user',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
+            ),
+            new OA\Response(
                 response: 404,
                 description: 'Not found',
                 content: new OA\JsonContent(
@@ -166,6 +173,13 @@ class ProjectPaths
                 )
             ),
             new OA\Response(
+                response: 403,
+                description: 'Not your project',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
+            ),
+            new OA\Response(
                 response: 404,
                 description: 'Not found',
                 content: new OA\JsonContent(
@@ -200,6 +214,13 @@ class ProjectPaths
                 description: 'Deleted',
                 content: new OA\JsonContent(
                     ref: '#/components/schemas/Message'
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Not your project',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
                 )
             ),
             new OA\Response(

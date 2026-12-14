@@ -47,6 +47,24 @@ class AuthService
         return ['user' => $user, 'token' => $this->create_token($user)];
     }
 
+    /** Users may change their name, location, bio, avatar and password – NOT their email or role. */
+    public function update_profile($user_id, $data)
+    {
+        $current = $this->user_service->get_by_id($user_id);
+        if (!empty($data['password']) && ($data['password_confirm'] ?? null) !== $data['password']) {
+            throw new ValidationException('Passwords do not match.');
+        }
+        $changes = array_merge($current, [
+            'first_name' => $data['first_name'] ?? $current['first_name'],
+            'last_name' => $data['last_name'] ?? $current['last_name'],
+            'location' => $data['location'] ?? $current['location'],
+            'bio' => $data['bio'] ?? $current['bio'],
+            'avatar_url' => $data['avatar_url'] ?? $current['avatar_url'],
+            'password' => $data['password'] ?? null
+        ]);
+        return $this->user_service->update($changes, $user_id);
+    }
+
     /**
      * A JWT has 3 parts: header.payload.signature
      * The payload is only Base64 encoded (anybody can READ it) – never put secrets in it.

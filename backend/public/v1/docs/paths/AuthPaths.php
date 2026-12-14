@@ -74,4 +74,47 @@ class AuthPaths
         ]
     )]
     public function postAuthLogin() {}
+
+    #[OA\Put(
+        path: '/auth/me',
+        tags: ['auth'],
+        summary: 'Update my profile (name, location, bio, avatar, password) – not email or role',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'first_name', type: 'string', example: 'Maya'),
+                    new OA\Property(property: 'last_name', type: 'string', example: 'Parker'),
+                    new OA\Property(property: 'location', type: 'string', example: 'Sarajevo'),
+                    new OA\Property(property: 'bio', type: 'string', example: 'I make things slowly.'),
+                    new OA\Property(property: 'avatar_url', type: 'string', example: 'https://example.com/avatar.jpg'),
+                    new OA\Property(
+                        property: 'password',
+                        type: 'string',
+                        example: 'NewSecret123',
+                        description: 'Optional'
+                    ),
+                    new OA\Property(property: 'password_confirm', type: 'string', example: 'NewSecret123')
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Updated user',
+                content: new OA\JsonContent(ref: '#/components/schemas/User')
+            ),
+            new OA\Response(
+                response: 400,
+                description: 'Invalid data',
+                content: new OA\JsonContent(ref: '#/components/schemas/Error')
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Missing or invalid token',
+                content: new OA\JsonContent(ref: '#/components/schemas/Error')
+            )
+        ]
+    )]
+    public function putAuthMe() {}
 }

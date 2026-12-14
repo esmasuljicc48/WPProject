@@ -19,6 +19,13 @@ class FavoritePaths
                         ref: '#/components/schemas/Favorite'
                     )
                 )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Admins only',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
             )
         ]
     )]
@@ -61,6 +68,13 @@ class FavoritePaths
                 )
             ),
             new OA\Response(
+                response: 403,
+                description: 'Not your favorite',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
+            ),
+            new OA\Response(
                 response: 404,
                 description: 'Not found',
                 content: new OA\JsonContent(
@@ -98,6 +112,13 @@ class FavoritePaths
                     items: new OA\Items(
                         ref: '#/components/schemas/ProjectFeedItem'
                     )
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Not your favorites',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
                 )
             ),
             new OA\Response(
@@ -181,6 +202,13 @@ class FavoritePaths
                 content: new OA\JsonContent(
                     ref: '#/components/schemas/Error'
                 )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Not your favorite',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
             )
         ]
     )]
@@ -220,6 +248,13 @@ class FavoritePaths
                 description: 'Deleted',
                 content: new OA\JsonContent(
                     ref: '#/components/schemas/Message'
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Not your favorite',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
                 )
             ),
             new OA\Response(

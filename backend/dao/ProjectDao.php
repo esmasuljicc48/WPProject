@@ -47,8 +47,15 @@ class ProjectDao extends BaseDao
         )['total'];
     }
 
-    public function get_by_user($user_id)
+    public function get_by_user($user_id, $privacy = null)
     {
+        $where = 'WHERE p.user_id = :user_id';
+        $params = ['user_id' => $user_id];
+        if ($privacy !== null) {
+            $where .= ' AND p.privacy = :privacy';
+            $params['privacy'] = $privacy;
+        }
+
         return $this->query(
             'SELECT
                 p.*,
@@ -58,10 +65,10 @@ class ProjectDao extends BaseDao
              FROM projects p
              JOIN categories c ON c.id = p.category_id
              LEFT JOIN reviews r ON r.project_id = p.id
-             WHERE p.user_id = :user_id
+             ' . $where . '
              GROUP BY p.id
              ORDER BY p.created_at DESC',
-            ['user_id' => $user_id]
+            $params
         );
     }
 }
