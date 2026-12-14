@@ -15,6 +15,9 @@ require_once __DIR__ . '/services/ProjectService.php';
 require_once __DIR__ . '/services/ReviewService.php';
 require_once __DIR__ . '/services/FavoriteService.php';
 require_once __DIR__ . '/services/OpenMeteoService.php';
+require_once __DIR__ . '/services/AuthService.php';
+
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
 
 function get_request_data()
 {
@@ -43,6 +46,7 @@ Flight::register('project_service', 'ProjectService');
 Flight::register('review_service', 'ReviewService');
 Flight::register('favorite_service', 'FavoriteService');
 Flight::register('open_meteo_service', 'OpenMeteoService');
+Flight::register('auth_service', 'AuthService');
 
 /* One global handler converts service exceptions into safe JSON responses. */
 Flight::map('error', function (Throwable $exception) {
@@ -72,6 +76,8 @@ Flight::map('notFound', function () {
         ->send();
 });
 
+/* ---------- Public routes (no token needed) ---------- */
+
 Flight::route('GET /', function () {
     Flight::json([
         'app' => 'Looply API',
@@ -79,12 +85,18 @@ Flight::route('GET /', function () {
         'docs' => 'public/v1/docs/'
     ]);
 });
+require_once __DIR__ . '/routes/AuthRoutes.php';
 
-require_once __DIR__ . '/routes/CategoryRoutes.php';
-require_once __DIR__ . '/routes/UserRoutes.php';
-require_once __DIR__ . '/routes/ProjectRoutes.php';
-require_once __DIR__ . '/routes/ReviewRoutes.php';
-require_once __DIR__ . '/routes/FavoriteRoutes.php';
-require_once __DIR__ . '/routes/WeatherRoutes.php';
+/* ---------- Protected routes ----------
+ * AuthMiddleware runs before EVERY route in this group: written once, impossible to forget.
+ */
+Flight::group('', function () {
+    require_once __DIR__ . '/routes/CategoryRoutes.php';
+    require_once __DIR__ . '/routes/UserRoutes.php';
+    require_once __DIR__ . '/routes/ProjectRoutes.php';
+    require_once __DIR__ . '/routes/ReviewRoutes.php';
+    require_once __DIR__ . '/routes/FavoriteRoutes.php';
+    require_once __DIR__ . '/routes/WeatherRoutes.php';
+}, [new AuthMiddleware()]);
 
 Flight::start();

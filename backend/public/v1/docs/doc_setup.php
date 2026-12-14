@@ -14,6 +14,22 @@ use OpenApi\Attributes as OA;
     url: API_BASE_URL,
     description: 'Current Looply backend'
 )]
+// Authentication: log in with POST /auth/login, copy the "token" and click "Authorize".
+// Every endpoint needs the token unless it says security: [].
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT')]
+#[OA\OpenApi(security: [['bearerAuth' => []]])]
+#[OA\Schema(
+    schema: 'AuthResponse',
+    type: 'object',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+        new OA\Property(
+            property: 'token',
+            type: 'string',
+            example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'
+        )
+    ]
+)]
 #[OA\Schema(
     schema: 'Error',
     type: 'object',
