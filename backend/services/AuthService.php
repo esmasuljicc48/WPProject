@@ -2,6 +2,7 @@
 require_once __DIR__ . '/UserService.php';
 require_once __DIR__ . '/../dao/UserDao.php';
 require_once __DIR__ . '/../utils/Roles.php';
+require_once __DIR__ . '/../utils/Logger.php';
 require_once __DIR__ . '/../config/config.php';
 
 use Firebase\JWT\JWT;
@@ -26,6 +27,7 @@ class AuthService
         $data['role'] = Roles::USER;
         $user = $this->user_service->add($data);     // validates + hashes the password
 
+        Logger::info("REGISTER user={$user['id']} email={$user['email']}");
         return ['user' => $user, 'token' => $this->create_token($user)];
     }
 
@@ -36,10 +38,12 @@ class AuthService
 
         // Same message for "unknown email" and "wrong password" – do not tell attackers which emails exist
         if (!$user || !password_verify($data['password'], $user['password_hash'])) {
+            Logger::error("LOGIN FAILED email={$data['email']}");
             throw new UnauthorizedException('Invalid email or password.');
         }
 
         unset($user['password_hash']);              // never send the hash to the client
+        Logger::info("LOGIN user={$user['id']} role={$user['role']}");
         return ['user' => $user, 'token' => $this->create_token($user)];
     }
 
