@@ -18,6 +18,8 @@ require_once __DIR__ . '/services/OpenMeteoService.php';
 require_once __DIR__ . '/services/AuthService.php';
 
 require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
+require_once __DIR__ . '/middleware/ErrorMiddleware.php';
 
 function get_request_data()
 {
@@ -48,33 +50,18 @@ Flight::register('favorite_service', 'FavoriteService');
 Flight::register('open_meteo_service', 'OpenMeteoService');
 Flight::register('auth_service', 'AuthService');
 
-/* One global handler converts service exceptions into safe JSON responses. */
-Flight::map('error', function (Throwable $exception) {
-    if ($exception instanceof HttpException) {
-        $status = $exception->get_status();
-        $message = $exception->getMessage();
-    } else {
-        $status = 500;
-        $message = 'Something went wrong on the server. Please try again later.';
-        error_log((string) $exception);
-    }
+/* ---------- Global middleware ---------- */
 
-    Flight::response()
-        ->clearBody()
-        ->status($status)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode(['error' => $message]))
-        ->send();
+// 1. Request logging: every request -> logs/info.log
+$request_logger = new RequestLogMiddleware();
+Flight::before('start', function () use ($request_logger) {
+    $request_logger->before();
 });
 
-Flight::map('notFound', function () {
-    Flight::response()
-        ->clearBody()
-        ->status(404)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode(['error' => 'Endpoint not found.']))
-        ->send();
-});
+// 2. Error handling: every unhandled exception -> JSON response (+ logs/error.log)
+$error_handler = new ErrorMiddleware();
+Flight::map('error', [$error_handler, 'handle']);
+Flight::map('notFound', [$error_handler, 'not_found']);
 
 /* ---------- Public routes (no token needed) ---------- */
 
