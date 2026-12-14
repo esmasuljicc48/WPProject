@@ -184,6 +184,54 @@ h1 em { color: var(--tidal); font-style: italic; }
 .app-toast { background: var(--tidal); border-radius: 12px; color: var(--butter); font-size: .75rem; }
 .app-toast span { margin-right: 7px; }
 
+/* ---------- Connected frontend (Milestone 4) ---------- */
+
+/* Role-aware UI: only admins see .admin-only (the backend still checks every request) */
+body:not(.role-admin) .admin-only { display: none !important; }
+
+.app-toast-success { background: var(--sea-glass); color: var(--espresso); }
+.app-toast-error { background: var(--espresso); color: var(--butter); }
+.app-toast-warning { background: var(--butter); color: var(--espresso); }
+.app-toast .btn-close { filter: none; }
+.app-toast-error .btn-close, .app-toast-info .btn-close { filter: invert(1) sepia(1) saturate(2); }
+
+.privacy-badge, .role-badge { background: var(--sea-glass); border-radius: 5px; color: var(--espresso); font-size: .61rem; font-weight: 700; padding: 5px 8px; }
+.avatar-photo { border-radius: 50%; object-fit: cover; }
+.form-error { background: var(--butter); border: 1px solid var(--sand); border-radius: 12px; color: var(--espresso); font-size: .8rem; grid-column: 1 / -1; margin: 0; padding: 10px 14px; }
+
+.btn-outline-looply { background: transparent; border: 1px solid var(--espresso); border-radius: 12px; color: var(--espresso); font-size: .76rem; font-weight: 700; }
+.btn-outline-looply:hover, .btn-outline-looply.is-saved { background: var(--espresso); color: var(--butter); }
+.btn-danger-looply { background: var(--butter); border: 1px solid var(--sand); border-radius: 12px; color: var(--espresso); font-size: .76rem; font-weight: 700; }
+.btn-danger-looply:hover { background: var(--espresso); border-color: var(--espresso); color: var(--butter); }
+
+.weather-card { align-items: center; background: var(--nav-surface); border: 2px solid var(--sand); border-radius: 16px; display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; margin-bottom: 40px; padding: 18px 22px; }
+.weather-heading h2 { font-size: 1.3rem; margin: 0 0 4px; }
+.weather-heading p { color: var(--driftwood); font-size: .75rem; margin: 0; }
+.weather-heading a { color: var(--tidal); font-weight: 700; }
+.weather-days { display: flex; flex-wrap: wrap; gap: 12px; }
+.weather-day { background: var(--white); border: 1px solid var(--sand); border-radius: 12px; display: flex; flex-direction: column; font-size: .72rem; gap: 2px; min-width: 120px; padding: 10px 14px; }
+.weather-day strong { font-family: Fraunces, serif; font-size: 1.05rem; }
+.weather-date { color: var(--tidal); font-weight: 700; }
+.weather-day small { color: var(--driftwood); }
+
+.detail-maker-link { align-items: center; color: var(--driftwood); display: inline-flex; font-size: .8rem; gap: 8px; text-decoration: none; }
+.detail-maker-link:hover span { color: var(--tidal); text-decoration: underline; }
+.detail-list a { color: var(--tidal); }
+.detail-actions { border-top: 1px solid var(--sand); display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; padding-top: 18px; }
+
+.photo-picker input.photo-url-input { background: var(--white); border: 1px solid var(--tidal); border-radius: 10px; color: var(--espresso); display: block; font-size: .8rem; max-width: 380px; padding: 9px 12px; width: 100%; }
+
+.looply-tabs { border-bottom: 2px solid var(--tidal); }
+.looply-tabs .nav-link { border-radius: 12px 12px 0 0; color: var(--driftwood); font-size: .78rem; font-weight: 700; }
+.looply-tabs .nav-link.active { background: var(--espresso); border-color: var(--espresso); color: var(--butter); }
+.admin-panel { background: var(--nav-surface); border: 2px solid var(--sand); border-radius: 16px; padding: clamp(14px, 3vw, 26px); }
+.looply-table { --bs-table-bg: transparent; color: var(--espresso); font-size: .78rem; }
+.looply-table thead th { border-bottom: 2px solid var(--tidal); color: var(--driftwood); font-weight: 700; }
+.looply-table a { color: var(--tidal); font-weight: 700; }
+.looply-modal { background: var(--nav-surface); border: 2px solid var(--sand); border-radius: 16px; color: var(--espresso); }
+.looply-modal .form-label { color: var(--driftwood); font-family: Fraunces, serif; font-style: italic; }
+.looply-modal .form-control, .looply-modal .form-select { border-color: var(--sand); border-radius: 10px; color: var(--espresso); }
+
 @media (max-width: 991.98px) {
   .app-nav { min-height: 72px; }
   .welcome-section { padding: 62px 0 55px; }

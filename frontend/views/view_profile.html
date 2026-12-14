@@ -1,4 +1,54 @@
 <section class="container-xxl px-3 px-lg-4 pb-5 app-view">
-  <div class="profile-overview"><div class="profile-header"><span class="avatar profile-avatar">ES</span><div><p class="profile-kicker">A little corner for making</p><h1>Esma <em>Suljić</em></h1><p class="profile-location"><span class="profile-meta-mark" aria-hidden="true">✦</span><span data-profile-location>Visoko, Bosnia and Herzegovina</span></p><p class="profile-bio">Hi, I’m Esma. I make soft things by the sea, one slow project at a time.</p></div></div><div class="profile-stats"><div><strong>6</strong><span>Stitches logged</span></div><div><strong>5</strong><span>Saved favorites</span></div></div><a class="back-link" href="#view_favorites">View saved favorites →</a></div>
-  <h2 class="subheading">My projects</h2><div id="profileProjectGrid" class="project-grid"></div>
+  <div class="profile-overview">
+    <div class="profile-header">
+      <span id="profileAvatar"></span>
+      <div>
+        <p class="profile-kicker">A little corner for making</p>
+        <h1 id="profileName"></h1>
+        <p class="profile-location"><span class="profile-meta-mark" aria-hidden="true">✦</span><span id="profileLocation"></span></p>
+        <p class="profile-bio" id="profileBio"></p>
+        <button type="button" class="btn btn-outline-looply mt-3 d-none" id="editProfileButton">Edit profile</button>
+      </div>
+    </div>
+    <div class="profile-stats">
+      <div><strong id="projectCountStat">0</strong><span>Stitches logged</span></div>
+      <div class="own-profile-only"><strong id="favoriteCountStat">0</strong><span>Saved favorites</span></div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs looply-tabs justify-content-center mb-4" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="projectsTab" data-bs-toggle="tab" data-bs-target="#profileProjectsPane" type="button" role="tab" aria-controls="profileProjectsPane" aria-selected="true">My projects</button></li>
+    <li class="nav-item own-profile-only" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#profileFavoritesPane" type="button" role="tab" aria-controls="profileFavoritesPane" aria-selected="false">Saved favorites</button></li>
+  </ul>
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="profileProjectsPane" role="tabpanel" aria-labelledby="projectsTab">
+      <div id="profileProjectGrid" class="project-grid"></div>
+      <p id="profileProjectsEmpty" class="empty-state d-none">No projects logged yet.</p>
+    </div>
+    <div class="tab-pane fade" id="profileFavoritesPane" role="tabpanel">
+      <div id="profileFavoriteGrid" class="project-grid"></div>
+      <p id="profileFavoritesEmpty" class="empty-state d-none">No saved favorites yet.</p>
+    </div>
+  </div>
+
+  <div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <form class="modal-content looply-modal" id="editProfileForm">
+        <div class="modal-header"><h2 class="modal-title h4" id="editProfileTitle">Edit your profile</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-sm-6"><label class="form-label" for="profileFirstName">First name</label><input class="form-control" id="profileFirstName" name="first_name" required></div>
+            <div class="col-sm-6"><label class="form-label" for="profileLastName">Last name</label><input class="form-control" id="profileLastName" name="last_name" required></div>
+            <div class="col-12"><label class="form-label" for="profileLocationInput">Location</label><input class="form-control" id="profileLocationInput" name="location" placeholder="Sarajevo, Bosnia and Herzegovina"></div>
+            <div class="col-12"><label class="form-label" for="profileAvatarInput">Photo link</label><input class="form-control" id="profileAvatarInput" name="avatar_url" type="url" placeholder="https://"></div>
+            <div class="col-12"><label class="form-label" for="profileBioInput">Bio</label><textarea class="form-control" id="profileBioInput" name="bio" rows="3"></textarea></div>
+            <div class="col-sm-6"><label class="form-label" for="profilePassword">New password <small>(optional)</small></label><input class="form-control" id="profilePassword" name="password" type="password" autocomplete="new-password"></div>
+            <div class="col-sm-6"><label class="form-label" for="profilePasswordConfirm">Repeat new password</label><input class="form-control" id="profilePasswordConfirm" name="password_confirm" type="password" autocomplete="new-password"></div>
+          </div>
+          <p id="editProfileError" class="form-error d-none mt-3" role="alert"></p>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-looply" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-new-project">Save profile</button></div>
+      </form>
+    </div>
+  </div>
 </section>

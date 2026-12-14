@@ -9,12 +9,11 @@
     <p class="auth-copy">A quiet place to keep track of the things you make, one project at a time.</p>
     <form id="loginForm" class="auth-form">
       <label for="loginEmail">Email</label>
-      <input id="loginEmail" name="email" type="email" placeholder="you@example.com">
+      <input id="loginEmail" name="email" type="email" placeholder="you@example.com" required autocomplete="email">
       <label for="loginPassword">Password</label>
-      <input id="loginPassword" name="password" type="password" placeholder="Your password">
+      <input id="loginPassword" name="password" type="password" placeholder="Your password" required autocomplete="current-password">
       <button class="btn btn-new-project auth-submit" type="submit">Log in <span aria-hidden="true">↗</span></button>
     </form>
     <p class="auth-switch">New to Looply? <a href="#view_register">Create an account</a></p>
-    <p class="auth-switch"><a href="#view_home">Browse as a guest</a></p>
   </div>
 </section>
