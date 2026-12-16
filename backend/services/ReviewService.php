@@ -19,8 +19,12 @@ class ReviewService extends BaseService
         $this->project_dao = $project_dao ?? new ProjectDao();
     }
 
-    public function add($review)
+    public function add($review, $current_user = null)
     {
+        // Regular users always write reviews as THEMSELVES, admins may write one for anybody
+        if ($current_user !== null && $current_user['role'] !== Roles::ADMIN) {
+            $review['user_id'] = $current_user['id'];
+        }
         Validator::required($review, ['project_id', 'user_id']);
         Validator::integer($review['project_id'], 'project_id', 1);
         Validator::integer($review['user_id'], 'user_id', 1);
@@ -51,8 +55,9 @@ class ReviewService extends BaseService
         return $this->dao->get_by_project($project_id);
     }
 
-    public function update($review, $id)
+    public function update($review, $id, $current_user = null)
     {
+        $this->check_owner($this->get_by_id($id), $current_user);
         $review = $this->empty_to_null(
             $review,
             ['pattern_source', 'pattern_url', 'yarn_used', 'hook_needle_size', 'notes']
@@ -65,6 +70,13 @@ class ReviewService extends BaseService
         }
 
         return parent::update($changes, $id);
+    }
+
+    /** Regular users can delete only their own reviews, admins any review. */
+    public function delete($id, $current_user = null)
+    {
+        $this->check_owner($this->get_by_id($id), $current_user);
+        $this->dao->delete($id);
     }
 
     protected function validate($review, $id = null)

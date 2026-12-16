@@ -91,6 +91,13 @@ class CategoryPaths
                 content: new OA\JsonContent(
                     ref: '#/components/schemas/Error'
                 )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Admins only',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
             )
         ]
     )]
@@ -140,6 +147,13 @@ class CategoryPaths
                 )
             ),
             new OA\Response(
+                response: 403,
+                description: 'Admins only',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
+            ),
+            new OA\Response(
                 response: 404,
                 description: 'Not found',
                 content: new OA\JsonContent(
@@ -179,6 +193,13 @@ class CategoryPaths
             new OA\Response(
                 response: 400,
                 description: 'Cannot delete',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Admins only',
                 content: new OA\JsonContent(
                     ref: '#/components/schemas/Error'
                 )

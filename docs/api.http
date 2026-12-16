@@ -1,20 +1,173 @@
+# Looply API – complete request catalog (VS Code "REST Client" extension).
+# Reset the database first (database/looply.sql, then database/seed_fake_data.sql)
+# and run the requests from top to bottom: later requests use the ids and
+# tokens of earlier ones.
+#
+# Seed ids: users 1 maya (user), 2 jonah (user), 3 nora (admin);
+#           categories 1-4; projects 1-5 (project 4 is jonah's PRIVATE project).
+# All routes except GET /, POST /auth/register and POST /auth/login need
+# "Authorization: Bearer <token>".
+
 @base = http://localhost:8000/backend
 @json = application/json
 
-### API health (expected 200)
+########## AUTHENTICATION ##########
+
+### API health, public (expected 200)
 GET {{base}}/
 
-### List categories (expected 200)
+### Register a new user, role is always "user" (expected 201)
+# @name register
+POST {{base}}/auth/register
+Content-Type: {{json}}
+
+{
+  "first_name": "Rita",
+  "last_name": "Novak",
+  "email": "rita@example.test",
+  "password": "Secret123",
+  "role": "admin"
+}
+
+### Reject registering an existing email (expected 400)
+POST {{base}}/auth/register
+Content-Type: {{json}}
+
+{
+  "first_name": "Rita",
+  "last_name": "Novak",
+  "email": "rita@example.test",
+  "password": "Secret123"
+}
+
+### Reject registering with a weak password (expected 400)
+POST {{base}}/auth/register
+Content-Type: {{json}}
+
+{
+  "first_name": "Weak",
+  "last_name": "Password",
+  "email": "weak@example.test",
+  "password": "abc"
+}
+
+### Reject login with a wrong password (expected 401)
+POST {{base}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "maya@example.test",
+  "password": "Wrong1234"
+}
+
+### Reject login without a password (expected 400)
+POST {{base}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "maya@example.test"
+}
+
+### Log in as maya, regular user (expected 200)
+# @name loginUser
+POST {{base}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "maya@example.test",
+  "password": "Demo1234"
+}
+
+### Log in as jonah, second regular user (expected 200)
+# @name loginOther
+POST {{base}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "jonah@example.test",
+  "password": "Demo1234"
+}
+
+### Log in as nora, admin (expected 200)
+# @name loginAdmin
+POST {{base}}/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "nora@example.test",
+  "password": "Demo1234"
+}
+
+@userToken = {{loginUser.response.body.token}}
+@otherToken = {{loginOther.response.body.token}}
+@adminToken = {{loginAdmin.response.body.token}}
+
+### Update my own profile, role and email are ignored (expected 200)
+PUT {{base}}/auth/me
+Authorization: Bearer {{userToken}}
+Content-Type: {{json}}
+
+{
+  "location": "Portland, OR",
+  "bio": "Loves soft yarns, quiet mornings, and coastal color palettes.",
+  "role": "admin",
+  "email": "hijack@example.test"
+}
+
+### Reject a password change when the passwords do not match (expected 400)
+PUT {{base}}/auth/me
+Authorization: Bearer {{userToken}}
+Content-Type: {{json}}
+
+{
+  "password": "NewSecret1",
+  "password_confirm": "Different1"
+}
+
+### Reject profile update without a token (expected 401)
+PUT {{base}}/auth/me
+Content-Type: {{json}}
+
+{
+  "bio": "No token"
+}
+
+########## AUTHENTICATION MIDDLEWARE ##########
+
+### Reject a protected route without a token (expected 401)
 GET {{base}}/categories
+
+### Reject a protected route with an invalid token (expected 401)
+GET {{base}}/categories
+Authorization: Bearer not.a.valid-token
+
+########## CATEGORIES (write = admin only) ##########
+
+### List categories as a user (expected 200)
+GET {{base}}/categories
+Authorization: Bearer {{userToken}}
 
 ### Get seeded category (expected 200)
 GET {{base}}/categories/1
+Authorization: Bearer {{userToken}}
 
 ### Get missing category (expected 404)
 GET {{base}}/categories/999999
+Authorization: Bearer {{userToken}}
 
-### Create category without projects (expected 201)
+### Reject creating a category as a user (expected 403)
 POST {{base}}/categories
+Authorization: Bearer {{userToken}}
+Content-Type: {{json}}
+
+{
+  "name": "Not Allowed"
+}
+
+### Create category without projects as admin (expected 201)
+# @name createCategory
+POST {{base}}/categories
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -24,6 +177,7 @@ Content-Type: {{json}}
 
 ### Reject empty category name (expected 400)
 POST {{base}}/categories
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -32,14 +186,16 @@ Content-Type: {{json}}
 
 ### Reject duplicate category (expected 400)
 POST {{base}}/categories
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
   "name": "Knitting"
 }
 
-### Update seeded category (expected 200)
+### Update seeded category as admin (expected 200)
 PUT {{base}}/categories/1
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -47,29 +203,56 @@ Content-Type: {{json}}
   "description": "Projects made with knitting needles."
 }
 
-### Delete category without projects (expected 200)
-DELETE {{base}}/categories/5
+### Reject deleting a category as a user (expected 403)
+DELETE {{base}}/categories/{{createCategory.response.body.id}}
+Authorization: Bearer {{userToken}}
+
+### Reject deleting a category that still has projects (expected 400)
+DELETE {{base}}/categories/1
+Authorization: Bearer {{adminToken}}
+
+### Delete category without projects as admin (expected 200)
+DELETE {{base}}/categories/{{createCategory.response.body.id}}
+Authorization: Bearer {{adminToken}}
 
 ### Reject deleting missing category (expected 404)
 DELETE {{base}}/categories/999999
+Authorization: Bearer {{adminToken}}
 
-### List users (expected 200)
+########## USERS (list and write = admin only) ##########
+
+### List users as admin (expected 200)
 GET {{base}}/users
+Authorization: Bearer {{adminToken}}
 
-### Get seeded user (expected 200)
-GET {{base}}/users/1
+### Reject listing users as a user (expected 403)
+GET {{base}}/users
+Authorization: Bearer {{userToken}}
+
+### Get a user profile (expected 200)
+GET {{base}}/users/2
+Authorization: Bearer {{userToken}}
 
 ### Get missing user (expected 404)
 GET {{base}}/users/999999
+Authorization: Bearer {{userToken}}
 
-### List user projects (expected 200)
-GET {{base}}/users/1/projects
+### List another user's projects, public ones only (expected 200)
+GET {{base}}/users/2/projects
+Authorization: Bearer {{userToken}}
 
-### List user favorites (expected 200)
+### List my own favorites (expected 200)
 GET {{base}}/users/1/favorites
+Authorization: Bearer {{userToken}}
 
-### Create user (expected 201)
+### Reject listing another user's favorites (expected 403)
+GET {{base}}/users/2/favorites
+Authorization: Bearer {{userToken}}
+
+### Create user as admin (expected 201)
+# @name createUser
 POST {{base}}/users
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -81,6 +264,7 @@ Content-Type: {{json}}
 
 ### Reject duplicate email (expected 400)
 POST {{base}}/users
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -92,6 +276,7 @@ Content-Type: {{json}}
 
 ### Reject invalid role (expected 400)
 POST {{base}}/users
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -104,6 +289,7 @@ Content-Type: {{json}}
 
 ### Reject weak password (expected 400)
 POST {{base}}/users
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -113,8 +299,9 @@ Content-Type: {{json}}
   "password": "secretpass"
 }
 
-### Update user while preserving password (expected 200)
+### Update user while preserving password, as admin (expected 200)
 PUT {{base}}/users/1
+Authorization: Bearer {{adminToken}}
 Content-Type: {{json}}
 
 {
@@ -124,36 +311,73 @@ Content-Type: {{json}}
   "password": ""
 }
 
-### Reject deleting missing user (expected 404)
-DELETE {{base}}/users/999999
-
-### List all projects (expected 200)
-GET {{base}}/projects
-
-### List public projects (expected 200)
-GET {{base}}/projects?privacy=public
-
-### List private projects (expected 200)
-GET {{base}}/projects?privacy=private
-
-### Reject invalid privacy filter (expected 400)
-GET {{base}}/projects?privacy=invalid
-
-### Get seeded project (expected 200)
-GET {{base}}/projects/1
-
-### Get missing project (expected 404)
-GET {{base}}/projects/999999
-
-### List project reviews (expected 200)
-GET {{base}}/projects/1/reviews
-
-### Create project for deletion (expected 201)
-POST {{base}}/projects
+### Reject updating a user as a user (expected 403)
+PUT {{base}}/users/2
+Authorization: Bearer {{userToken}}
 Content-Type: {{json}}
 
 {
-  "user_id": 1,
+  "first_name": "Jonah"
+}
+
+### Reject an admin deleting their own account (expected 400)
+DELETE {{base}}/users/3
+Authorization: Bearer {{adminToken}}
+
+### Reject deleting missing user (expected 404)
+DELETE {{base}}/users/999999
+Authorization: Bearer {{adminToken}}
+
+### Delete created user as admin (expected 200)
+DELETE {{base}}/users/{{createUser.response.body.id}}
+Authorization: Bearer {{adminToken}}
+
+########## PROJECTS (owner or admin may change) ##########
+
+### Public feed as a user (expected 200)
+GET {{base}}/projects
+Authorization: Bearer {{userToken}}
+
+### Users always get public projects, even with ?privacy=private (expected 200)
+GET {{base}}/projects?privacy=private
+Authorization: Bearer {{userToken}}
+
+### Admin lists private projects (expected 200)
+GET {{base}}/projects?privacy=private
+Authorization: Bearer {{adminToken}}
+
+### Reject invalid privacy filter (expected 400)
+GET {{base}}/projects?privacy=invalid
+Authorization: Bearer {{adminToken}}
+
+### Get seeded public project (expected 200)
+GET {{base}}/projects/1
+Authorization: Bearer {{userToken}}
+
+### Reject reading another user's private project (expected 403)
+GET {{base}}/projects/4
+Authorization: Bearer {{userToken}}
+
+### Admin reads a private project (expected 200)
+GET {{base}}/projects/4
+Authorization: Bearer {{adminToken}}
+
+### Get missing project (expected 404)
+GET {{base}}/projects/999999
+Authorization: Bearer {{userToken}}
+
+### List project reviews (expected 200)
+GET {{base}}/projects/1/reviews
+Authorization: Bearer {{userToken}}
+
+### Create project, owner comes from the token not the body (expected 201)
+# @name createProject
+POST {{base}}/projects
+Authorization: Bearer {{userToken}}
+Content-Type: {{json}}
+
+{
+  "user_id": 2,
   "category_id": 1,
   "title": "Temporary Project",
   "description": "Deleted during the API verification sequence.",
@@ -163,146 +387,215 @@ Content-Type: {{json}}
 
 ### Reject invalid project image URL (expected 400)
 POST {{base}}/projects
+Authorization: Bearer {{userToken}}
 Content-Type: {{json}}
 
 {
-  "user_id": 1,
   "category_id": 1,
   "title": "Invalid Image Project",
   "image_url": "not a url",
   "privacy": "public"
 }
 
-### Update project with full object (expected 200)
+### Update own project with full object (expected 200)
 PUT {{base}}/projects/1
+Authorization: Bearer {{userToken}}
 Content-Type: {{json}}
 
 {
-  "user_id": 1,
   "category_id": 1,
   "title": "Harbor Mist Cardigan",
-  "image_url": "https://images.unsplash.com/photo-1610701596007-11502861dcfa",
+  "description": "A relaxed cardigan in pale blue wool for cool evenings.",
+  "image_url": "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=900&q=80",
   "privacy": "public"
 }
 
-### Delete created project (expected 200)
-DELETE {{base}}/projects/6
+### Reject updating another user's project (expected 403)
+PUT {{base}}/projects/1
+Authorization: Bearer {{otherToken}}
+Content-Type: {{json}}
+
+{
+  "category_id": 1,
+  "title": "Not mine",
+  "image_url": "https://example.test/not-mine.jpg",
+  "privacy": "public"
+}
+
+### Reject deleting another user's project (expected 403)
+DELETE {{base}}/projects/{{createProject.response.body.id}}
+Authorization: Bearer {{otherToken}}
+
+### Delete own created project (expected 200)
+DELETE {{base}}/projects/{{createProject.response.body.id}}
+Authorization: Bearer {{userToken}}
 
 ### Reject deleting missing project (expected 404)
 DELETE {{base}}/projects/999999
+Authorization: Bearer {{adminToken}}
+
+########## REVIEWS (author or admin may change) ##########
 
 ### List reviews (expected 200)
 GET {{base}}/reviews
+Authorization: Bearer {{userToken}}
 
 ### Get seeded review (expected 200)
 GET {{base}}/reviews/1
+Authorization: Bearer {{userToken}}
 
 ### Get missing review (expected 404)
 GET {{base}}/reviews/999999
+Authorization: Bearer {{userToken}}
 
-### Create review for a new user/project pair (expected 201)
+### Create review as jonah, author comes from the token (expected 201)
+# @name createReview
 POST {{base}}/reviews
+Authorization: Bearer {{otherToken}}
 Content-Type: {{json}}
 
 {
   "project_id": 1,
-  "user_id": 2,
   "rating": 5,
   "notes": "A relaxing project."
 }
 
 ### Reject duplicate review (expected 400)
 POST {{base}}/reviews
+Authorization: Bearer {{otherToken}}
 Content-Type: {{json}}
 
 {
   "project_id": 1,
-  "user_id": 2,
   "rating": 5
 }
 
 ### Reject rating outside 1 to 5 (expected 400)
 POST {{base}}/reviews
+Authorization: Bearer {{otherToken}}
 Content-Type: {{json}}
 
 {
   "project_id": 2,
-  "user_id": 2,
   "rating": 6
 }
 
 ### Reject invalid pattern URL (expected 400)
 POST {{base}}/reviews
+Authorization: Bearer {{otherToken}}
 Content-Type: {{json}}
 
 {
   "project_id": 2,
-  "user_id": 2,
   "rating": 4,
   "pattern_url": "bad"
 }
 
-### Update seeded review (expected 200)
+### Update own review (expected 200)
 PUT {{base}}/reviews/1
+Authorization: Bearer {{userToken}}
 Content-Type: {{json}}
 
 {
-  "rating": 4
+  "rating": 5
 }
 
-### Delete created review (expected 200)
-DELETE {{base}}/reviews/6
+### Reject updating another user's review (expected 403)
+PUT {{base}}/reviews/1
+Authorization: Bearer {{otherToken}}
+Content-Type: {{json}}
+
+{
+  "rating": 1
+}
+
+### Delete own created review (expected 200)
+DELETE {{base}}/reviews/{{createReview.response.body.id}}
+Authorization: Bearer {{otherToken}}
 
 ### Reject deleting missing review (expected 404)
 DELETE {{base}}/reviews/999999
+Authorization: Bearer {{adminToken}}
 
-### List favorites (expected 200)
+########## FAVORITES (list all = admin only; others = owner or admin) ##########
+
+### List all favorites as admin (expected 200)
 GET {{base}}/favorites
+Authorization: Bearer {{adminToken}}
 
-### Get seeded favorite (expected 200)
+### Reject listing all favorites as a user (expected 403)
+GET {{base}}/favorites
+Authorization: Bearer {{userToken}}
+
+### Get own favorite (expected 200)
 GET {{base}}/favorites/2/1
+Authorization: Bearer {{otherToken}}
 
-### Create favorite for a new user/project pair (expected 201)
+### Reject reading another user's favorite (expected 403)
+GET {{base}}/favorites/2/1
+Authorization: Bearer {{userToken}}
+
+### Create favorite, user comes from the token (expected 201)
 POST {{base}}/favorites
+Authorization: Bearer {{userToken}}
 Content-Type: {{json}}
 
 {
-  "user_id": 1,
   "project_id": 2
 }
 
 ### Reject duplicate favorite (expected 400)
 POST {{base}}/favorites
+Authorization: Bearer {{userToken}}
 Content-Type: {{json}}
 
 {
-  "user_id": 1,
   "project_id": 2
 }
 
 ### Reject favorite update (expected 400)
 PUT {{base}}/favorites/2/1
+Authorization: Bearer {{otherToken}}
 Content-Type: {{json}}
 
 {}
 
-### Delete created favorite (expected 200)
+### Reject deleting another user's favorite (expected 403)
+DELETE {{base}}/favorites/2/1
+Authorization: Bearer {{userToken}}
+
+### Delete own created favorite (expected 200)
 DELETE {{base}}/favorites/1/2
+Authorization: Bearer {{userToken}}
 
 ### Reject deleting missing favorite (expected 404)
 DELETE {{base}}/favorites/999999/999999
+Authorization: Bearer {{adminToken}}
+
+########## EXTERNAL API ##########
 
 ### Get weather forecast (expected 200)
 GET {{base}}/weather/forecast?city=Sarajevo&days=7
+Authorization: Bearer {{userToken}}
 
 ### Reject unknown city (expected 404)
 GET {{base}}/weather/forecast?city=Xqzzyy
+Authorization: Bearer {{userToken}}
 
 ### Reject short city name (expected 400)
 GET {{base}}/weather/forecast?city=S
+Authorization: Bearer {{userToken}}
 
 ### Reject forecast longer than 16 days (expected 400)
 GET {{base}}/weather/forecast?city=Sarajevo&days=17
+Authorization: Bearer {{userToken}}
 
 ### Reject unknown route (expected 404)
 GET {{base}}/not-a-route
+Authorization: Bearer {{userToken}}
+
+########## CLEANUP ##########
+
+### Delete the registered user as admin (expected 200)
+DELETE {{base}}/users/{{register.response.body.user.id}}
+Authorization: Bearer {{adminToken}}

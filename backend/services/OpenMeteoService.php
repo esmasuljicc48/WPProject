@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../utils/exceptions.php';
 require_once __DIR__ . '/../utils/Validator.php';
+require_once __DIR__ . '/../utils/Logger.php';
 
 class OpenMeteoService
 {
@@ -64,7 +65,7 @@ class OpenMeteoService
         ]));
 
         if (!isset($data['daily']['time']) || !is_array($data['daily']['time'])) {
-            error_log('Open-Meteo response did not contain daily forecast data.');
+            Logger::error('EXTERNAL API Open-Meteo forecast without daily data');
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
 
@@ -95,6 +96,7 @@ class OpenMeteoService
 
     private function request($url)
     {
+        $start = microtime(true);
         $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -106,22 +108,24 @@ class OpenMeteoService
         $body = curl_exec($curl);
         $error = curl_error($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $ms = round((microtime(true) - $start) * 1000);
 
-        if ($body === false) {
-            error_log('Open-Meteo request failed: ' . $error);
+        if ($body === false) {                       // timeout, DNS problem, no internet...
+            Logger::error("EXTERNAL API Open-Meteo failed: $error ({$ms}ms) $url");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
         if ($status !== 200) {
-            error_log('Open-Meteo returned HTTP ' . $status . '.');
+            Logger::error("EXTERNAL API Open-Meteo returned HTTP $status ({$ms}ms) $url");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
 
         $data = json_decode($body, true);
         if (!is_array($data)) {
-            error_log('Open-Meteo returned invalid JSON.');
+            Logger::error("EXTERNAL API Open-Meteo returned invalid JSON ({$ms}ms) $url");
             throw new ExternalServiceException(self::UNAVAILABLE);
         }
 
+        Logger::info("EXTERNAL API Open-Meteo 200 {$ms}ms $url");
         return $data;
     }
 }

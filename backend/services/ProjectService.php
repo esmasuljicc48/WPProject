@@ -19,8 +19,12 @@ class ProjectService extends BaseService
         $this->category_dao = $category_dao ?? new CategoryDao();
     }
 
-    public function get_feed($privacy = null)
+    /** Same URL, different data: admins see every project, regular users only public ones (?privacy is ignored). */
+    public function get_feed($privacy = null, $current_user = null)
     {
+        if ($current_user !== null && $current_user['role'] !== Roles::ADMIN) {
+            $privacy = 'public';
+        }
         if ($privacy !== null) {
             Validator::one_of($privacy, 'privacy', ['public', 'private']);
         }
@@ -28,23 +32,54 @@ class ProjectService extends BaseService
         return $this->dao->get_feed($privacy);
     }
 
-    public function get_by_user($user_id)
+    /** A private project can only be opened by its owner (or an admin). */
+    public function get_by_id_for($id, $current_user = null)
+    {
+        $project = $this->get_by_id($id);
+        if ($project['privacy'] === 'private') {
+            $this->check_owner($project, $current_user);
+        }
+
+        return $project;
+    }
+
+    /** On somebody else's profile a regular user sees only the public projects. */
+    public function get_by_user($user_id, $current_user = null)
     {
         if (!$this->user_dao->get_by_id($user_id)) {
             throw new NotFoundException('User not found.');
         }
+        $privacy = null;
+        if ($current_user !== null && $current_user['role'] !== Roles::ADMIN && (int) $current_user['id'] !== (int) $user_id) {
+            $privacy = 'public';
+        }
 
-        return $this->dao->get_by_user($user_id);
+        return $this->dao->get_by_user($user_id, $privacy);
     }
 
-    public function add($project)
+    public function add($project, $current_user = null)
     {
+        // Regular users always create projects for THEMSELVES, admins may create one for anybody
+        if ($current_user !== null && $current_user['role'] !== Roles::ADMIN) {
+            $project['user_id'] = $current_user['id'];
+        }
+
         return parent::add($this->empty_to_null($project, ['description']));
     }
 
-    public function update($project, $id)
+    public function update($project, $id, $current_user = null)
     {
+        $existing = $this->get_by_id($id);              // 404 if it does not exist
+        $this->check_owner($existing, $current_user);   // 403 if it is not yours
+        $project['user_id'] = $existing['user_id'];     // the owner never changes
+
         return parent::update($this->empty_to_null($project, ['description']), $id);
+    }
+
+    public function delete($id, $current_user = null)
+    {
+        $this->check_owner($this->get_by_id($id), $current_user);
+        $this->dao->delete($id);
     }
 
     protected function validate($project, $id = null)

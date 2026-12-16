@@ -68,6 +68,17 @@ The complete request catalog and expected response statuses are maintained in
 - Each view is in its own file in frontend/views/.
 - Use Bootstrap 5 classes; avoid inline styles.
 - All frontend development must be fully responsive across all screen sizes (mobile, tablet, laptop, and desktop) using modern responsive layout techniques.
+- No static data: every view loads and saves data through the API.
+- `frontend/js/rest-client.js` is the only file that calls `$.ajax`; it sends
+  the JWT (`Authorization: Bearer`), sends users to `#view_login` on 401 and
+  shows a message on 403.
+- Each view has one page object in `frontend/js/pages/` (`init`, `load`,
+  `render`, `save`) registered in `frontend/js/app.js`. Use delegated events
+  with `.off().on()` and reload the list after every change.
+- Role-based UI: admin-only elements get the `admin-only` class; Edit/Delete
+  buttons use `Auth.canChange(ownerId)`. Hiding UI is never the security
+  check; the backend is.
+- Insert user-provided text with `.text()` or `Utils.escape()`, never raw HTML.
  
 ## Backend rules
 - Requests go: route -> service -> DAO -> database.
@@ -78,6 +89,17 @@ The complete request catalog and expected response statuses are maintained in
   FlightPHP error handler converts them to JSON responses.
 - External API requests must use configured URLs, timeouts, response checks,
   friendly errors, and runtime logging.
+- Authentication: only `GET /`, `POST /auth/register` and `POST /auth/login`
+  are public. Every other route is inside the `AuthMiddleware` group in
+  `backend/index.php`; the logged-in user is `Flight::get('user')`.
+- Authorization: admin-only routes use `new RoleMiddleware([Roles::ADMIN])`.
+  Ownership is checked in services (`check_owner`), and the owner of new data
+  always comes from the token, never from the request body.
+- Middleware is registered once in FlightPHP, never copied into routes.
+  Request logging and error handling live in `backend/middleware/`.
+- Log through `Logger::info` / `Logger::error` (`backend/utils/Logger.php`).
+  Never log passwords, tokens or stack traces in API responses.
+- When an endpoint changes, update its OpenAPI paths file and `docs/api.http`.
 - To reset local test data, import `database/looply.sql` first and then
   `database/seed_fake_data.sql`; the first script intentionally recreates the
   `looply` database.

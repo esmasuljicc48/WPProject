@@ -182,6 +182,13 @@ class ReviewPaths
                 )
             ),
             new OA\Response(
+                response: 403,
+                description: 'Not your review',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
+                )
+            ),
+            new OA\Response(
                 response: 404,
                 description: 'Not found',
                 content: new OA\JsonContent(
@@ -216,6 +223,13 @@ class ReviewPaths
                 description: 'Deleted',
                 content: new OA\JsonContent(
                     ref: '#/components/schemas/Message'
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Not your review',
+                content: new OA\JsonContent(
+                    ref: '#/components/schemas/Error'
                 )
             ),
             new OA\Response(
